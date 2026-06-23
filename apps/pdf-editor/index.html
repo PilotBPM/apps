@@ -21,145 +21,246 @@
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; }
-    body { font-family: var(--font); background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; }
+    body { font-family: var(--font); background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; overflow: hidden; }
     button { font-family: inherit; }
     .app { display: flex; flex-direction: column; height: 100vh; }
 
+    /* Menu bar */
+    .menubar { display: flex; align-items: center; gap: 2px; padding: 4px 8px; border-bottom: 1px solid var(--border); background: var(--panel-2); position: relative; z-index: 50; }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 700; padding: 0 10px 0 6px; }
+    .brand .dot { width: 20px; height: 20px; border-radius: 6px; background: var(--primary); display: grid; place-items: center; color: var(--primary-fg); font-size: 12px; }
+    .menu { position: relative; }
+    .menu > button { background: transparent; border: none; color: var(--fg); padding: 6px 10px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .menu > button:hover, .menu.open > button { background: var(--panel); }
+    .dropdown { position: absolute; top: 100%; left: 0; min-width: 210px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; display: none; }
+    .menu.open .dropdown { display: block; }
+    .dropdown button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; background: transparent; border: none; color: var(--fg); text-align: left; padding: 8px 10px; border-radius: 7px; font-size: 13px; cursor: pointer; }
+    .dropdown button:hover:not(:disabled) { background: var(--primary-soft); color: var(--primary); }
+    .dropdown button:disabled { opacity: .4; cursor: default; }
+    .dropdown button .k { color: var(--muted); font-size: 11px; }
+    .dropdown .sep { height: 1px; background: var(--border); margin: 5px 4px; }
+
     /* Toolbar */
-    .toolbar {
-      display: flex; align-items: center; gap: 8px; padding: 10px 14px;
-      border-bottom: 1px solid var(--border); background: var(--panel-2);
-      flex-wrap: wrap;
-    }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-right: 6px; }
-    .brand .dot { width: 22px; height: 22px; border-radius: 7px; background: var(--primary); display: grid; place-items: center; color: var(--primary-fg); font-size: 13px; }
-    .spacer { flex: 1; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
-      border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2);
-      color: var(--fg); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
-      transition: background .15s, border-color .15s, transform .05s;
-    }
+    .toolbar { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--border); background: var(--panel-2); color: var(--fg); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s, transform .05s; }
     .btn:hover:not(:disabled) { border-color: var(--primary); }
     .btn:active:not(:disabled) { transform: translateY(1px); }
     .btn:disabled { opacity: .45; cursor: not-allowed; }
     .btn.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
     .btn svg { width: 16px; height: 16px; }
+    .sep-v { width: 1px; height: 22px; background: var(--border); margin: 0 3px; }
+    .spacer { flex: 1; }
+    .zoom { display: inline-flex; align-items: center; gap: 4px; }
+    .zoom .lvl { min-width: 46px; text-align: center; font-size: 12px; color: var(--muted); }
 
-    /* Body split */
+    /* Body */
     .body { flex: 1; display: flex; min-height: 0; }
-    .sidebar {
-      width: 232px; border-right: 1px solid var(--border); background: var(--panel);
-      display: flex; flex-direction: column; overflow: hidden;
-    }
-    .sidebar h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0; padding: 14px 14px 8px; }
-    .sig-list { flex: 1; overflow: auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
-    .sig-card {
-      border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); padding: 8px;
-      cursor: pointer; transition: border-color .15s, box-shadow .15s; position: relative;
-    }
-    .sig-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
-    .sig-card img { width: 100%; height: 48px; object-fit: contain; }
-    .sig-card .name { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; align-items: center; }
-    .sig-card .del { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1; padding: 2px; }
-    .sig-card .del:hover { color: var(--danger); }
-    .sig-empty { font-size: 12px; color: var(--muted); padding: 6px 4px; line-height: 1.5; }
+    .thumbs { width: 176px; border-right: 1px solid var(--border); background: var(--panel); overflow: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+    .thumbs.hidden { display: none; }
+    .thumb { position: relative; border: 2px solid transparent; border-radius: 8px; background: var(--panel-2); cursor: pointer; padding: 4px; }
+    .thumb.active { border-color: var(--primary); }
+    .thumb canvas { width: 100%; display: block; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.1); background:#fff; }
+    .thumb .pnum { text-align: center; font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .thumb .acts { position: absolute; top: 6px; right: 6px; display: none; gap: 2px; }
+    .thumb:hover .acts { display: flex; }
+    .thumb .acts button { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border); background: var(--panel-2); color: var(--fg); cursor: pointer; display: grid; place-items: center; padding: 0; }
+    .thumb .acts button:hover { border-color: var(--primary); color: var(--primary); }
+    .thumb .acts button svg { width: 13px; height: 13px; }
+    .thumb.dragover { border-color: var(--primary); border-style: dashed; }
 
-    /* Canvas area */
-    .stage { flex: 1; overflow: auto; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+    .stage { flex: 1; overflow: auto; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; background: var(--panel); }
     .empty-state { margin: auto; text-align: center; color: var(--muted); max-width: 360px; }
     .empty-state .big { width: 64px; height: 64px; border-radius: 18px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; margin: 0 auto 16px; }
     .empty-state h2 { color: var(--fg); margin: 0 0 6px; font-size: 18px; }
     .empty-state p { margin: 0 0 18px; font-size: 14px; line-height: 1.5; }
-    .dropzone.drag { outline: 2px dashed var(--primary); outline-offset: -10px; border-radius: 16px; }
 
-    .page { position: relative; background: #fff; box-shadow: var(--shadow); border-radius: 6px; overflow: hidden; }
-    .page canvas { display: block; }
+    .page { position: relative; background: #fff; box-shadow: var(--shadow); border-radius: 4px; }
+    .page canvas { display: block; border-radius: 4px; }
+    .layer { position: absolute; inset: 0; }
     .obj { position: absolute; cursor: move; touch-action: none; }
     .obj.selected { outline: 1.5px solid var(--primary); }
-    .obj .handle { position: absolute; width: 12px; height: 12px; background: var(--primary); border: 2px solid #fff; border-radius: 3px; right: -7px; bottom: -7px; cursor: nwse-resize; }
+    .obj .handle { position: absolute; width: 12px; height: 12px; background: var(--primary); border: 2px solid #fff; border-radius: 3px; right: -7px; bottom: -7px; cursor: nwse-resize; display: none; }
     .obj .remove { position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; border-radius: 50%; background: var(--danger); color: #fff; border: 2px solid #fff; cursor: pointer; font-size: 12px; line-height: 1; display: none; align-items: center; justify-content: center; padding: 0; }
     .obj.selected .remove, .obj.selected .handle { display: flex; }
-    .obj.text { color: #111; padding: 2px 4px; min-width: 24px; white-space: pre; }
-    .obj.text[contenteditable="true"] { cursor: text; outline: 1.5px solid var(--primary); background: rgba(124,58,237,.06); }
-    .obj.image img, .obj.sig img { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .obj .content { color: #111; padding: 2px 4px; min-width: 24px; white-space: pre; outline: none; }
+    .obj.text.editing .content { outline: 1.5px solid var(--primary); background: rgba(124,58,237,.06); cursor: text; }
+    .obj img { width: 100%; height: 100%; display: block; pointer-events: none; }
 
-    /* Floating text controls */
-    .text-ctl {
-      position: fixed; z-index: 40; display: none; gap: 6px; align-items: center;
-      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
-      padding: 6px; box-shadow: var(--shadow);
+    /* Fillable AcroForm fields (rendered from the PDF's own form widgets) */
+    /* Backgrounds are intentionally OPAQUE: the PDF's own baked field value/
+       checkmark sits on the canvas underneath, so a translucent overlay would
+       show it doubled behind the editable control. */
+    .field { position: absolute; box-sizing: border-box; }
+    .field input[type=text], .field textarea, .field select {
+      width: 100%; height: 100%; box-sizing: border-box; border: 1px solid rgba(124,58,237,.6);
+      background: #fff; color: #111; font-family: inherit; padding: 0 3px; border-radius: 3px; outline: none;
     }
+    .field textarea { resize: none; padding: 2px 3px; line-height: 1.15; }
+    .field select { padding: 0 2px; }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 2px var(--primary-soft); }
+    .field.check { display: grid; place-items: center; border: 1px solid rgba(124,58,237,.6); background: #fff; border-radius: 3px; }
+    .field.check input { width: 78%; height: 78%; margin: 0; cursor: pointer; accent-color: var(--primary); }
+
+    .text-ctl { position: fixed; z-index: 40; display: none; gap: 6px; align-items: center; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 6px; box-shadow: var(--shadow); }
     .text-ctl input[type=number] { width: 56px; height: 30px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); padding: 0 6px; }
     .text-ctl input[type=color] { width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); padding: 2px; }
 
-    /* Modal */
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
     .modal-bg.open { display: flex; }
-    .modal { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); width: 100%; max-width: 460px; padding: 18px; }
+    .modal { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); width: 100%; max-width: 520px; padding: 18px; }
     .modal h2 { margin: 0 0 4px; font-size: 16px; }
     .modal p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+    .saved-sigs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .saved-sigs .sc { border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); padding: 6px; cursor: pointer; position: relative; }
+    .saved-sigs .sc:hover { border-color: var(--primary); }
+    .saved-sigs .sc img { width: 100%; height: 40px; object-fit: contain; }
+    .saved-sigs .sc .n { font-size: 10px; color: var(--muted); text-align: center; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .saved-sigs .sc .x { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; border-radius: 50%; background: var(--danger); color: #fff; border: 2px solid var(--bg); cursor: pointer; font-size: 10px; line-height: 1; display: none; }
+    .saved-sigs .sc:hover .x { display: block; }
     .pad-wrap { border: 1px solid var(--border); border-radius: 12px; background: #fff; position: relative; }
-    .pad-wrap canvas { display: block; width: 100%; height: 180px; border-radius: 12px; touch-action: none; cursor: crosshair; }
+    .pad-wrap canvas { display: block; width: 100%; height: 170px; border-radius: 12px; touch-action: none; cursor: crosshair; }
     .pad-hint { position: absolute; inset: 0; display: grid; place-items: center; color: #cbd5e1; font-size: 14px; pointer-events: none; }
-    .modal-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
-    .modal-row input[type=text] { flex: 1; height: 38px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); padding: 0 12px; font-size: 14px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .tabs { display: inline-flex; gap: 2px; padding: 3px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 12px; }
+    .tabs button { background: transparent; border: none; color: var(--muted); font-size: 13px; font-weight: 600; padding: 6px 14px; border-radius: 7px; cursor: pointer; }
+    .tabs button.active { background: var(--panel-2); color: var(--fg); box-shadow: var(--shadow); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .type-preview { border: 1px solid var(--border); border-radius: 12px; background: #fff; min-height: 96px; display: grid; place-items: center; padding: 8px 14px; overflow: hidden; }
+    .type-preview span { color: #111827; font-size: 44px; line-height: 1.1; white-space: nowrap; }
+    .type-preview .ph { color: #cbd5e1; font-size: 16px; font-style: normal; }
+    .font-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+    .font-grid button { border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); color: var(--fg); cursor: pointer; padding: 10px 8px; font-size: 22px; line-height: 1; overflow: hidden; white-space: nowrap; }
+    .font-grid button.active { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
     .ink-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
     .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; }
     .swatch.active { border-color: var(--primary); }
-    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 13px; box-shadow: var(--shadow); opacity: 0; transition: opacity .2s; z-index: 80; }
+    .modal-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+    .modal-row input[type=text] { flex: 1; height: 38px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); padding: 0 12px; font-size: 14px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .about { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .about b { color: var(--fg); }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 13px; box-shadow: var(--shadow); opacity: 0; transition: opacity .2s; z-index: 80; pointer-events: none; }
     .toast.show { opacity: 1; }
     input[type=file] { display: none; }
   </style>
 </head>
 <body>
   <div class="app">
-    <div class="toolbar">
+    <!-- Menu bar -->
+    <div class="menubar" id="menubar">
       <div class="brand"><span class="dot">P</span> PDF Editor</div>
-      <button class="btn" id="openBtn">Open PDF</button>
-      <span style="width:1px;height:24px;background:var(--border)"></span>
-      <button class="btn" id="textBtn" disabled>+ Text</button>
-      <button class="btn" id="sigBtn" disabled>Signature</button>
-      <button class="btn" id="imgBtn" disabled>Image</button>
-      <span class="spacer"></span>
-      <span id="who" style="font-size:12px;color:var(--muted)"></span>
-      <button class="btn primary" id="saveBtn" disabled>Download PDF</button>
-    </div>
-    <div class="body">
-      <div class="sidebar">
-        <h3>Saved signatures</h3>
-        <div class="sig-list" id="sigList"></div>
-        <div style="padding:10px;border-top:1px solid var(--border)">
-          <button class="btn" style="width:100%;justify-content:center" id="newSigBtn">+ New signature</button>
+      <div class="menu" data-menu>
+        <button>File</button>
+        <div class="dropdown">
+          <button data-act="open">Open PDF… <span class="k">Ctrl O</span></button>
+          <button data-act="insertPdf" data-need>Insert PDF after page…</button>
+          <div class="sep"></div>
+          <button data-act="download" data-need>Download PDF <span class="k">Ctrl S</span></button>
+          <button data-act="pagePng" data-need>Download page as PNG</button>
+          <button data-act="extract" data-need>Extract page to new PDF</button>
         </div>
       </div>
-      <div class="stage dropzone" id="stage">
+      <div class="menu" data-menu>
+        <button>Edit</button>
+        <div class="dropdown">
+          <button data-act="text" data-need>Add text</button>
+          <button data-act="sig" data-need>Add signature…</button>
+          <button data-act="image" data-need>Add image…</button>
+          <div class="sep"></div>
+          <button data-act="deleteObj" data-need>Delete selected item <span class="k">Del</span></button>
+        </div>
+      </div>
+      <div class="menu" data-menu>
+        <button>View</button>
+        <div class="dropdown">
+          <button data-act="zoomIn" data-need>Zoom in <span class="k">Ctrl +</span></button>
+          <button data-act="zoomOut" data-need>Zoom out <span class="k">Ctrl -</span></button>
+          <button data-act="zoomReset" data-need>Fit width <span class="k">Ctrl 0</span></button>
+          <div class="sep"></div>
+          <button data-act="toggleThumbs">Toggle page panel</button>
+        </div>
+      </div>
+      <div class="menu" data-menu>
+        <button>Pages</button>
+        <div class="dropdown">
+          <button data-act="insertBlank" data-need>Insert blank page after</button>
+          <button data-act="duplicate" data-need>Duplicate page</button>
+          <button data-act="rotate" data-need>Rotate page 90°</button>
+          <div class="sep"></div>
+          <button data-act="movePrev" data-need>Move page up</button>
+          <button data-act="moveNext" data-need>Move page down</button>
+          <div class="sep"></div>
+          <button data-act="deletePage" data-need>Delete page</button>
+        </div>
+      </div>
+      <div class="menu" data-menu>
+        <button>Help</button>
+        <div class="dropdown">
+          <button data-act="about">About PDF Editor</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <button class="btn" data-act="open">Open</button>
+      <span class="sep-v"></span>
+      <button class="btn" data-act="text" data-need disabled>+ Text</button>
+      <button class="btn" data-act="sig" data-need disabled>Signature</button>
+      <button class="btn" data-act="image" data-need disabled>Image</button>
+      <span class="sep-v"></span>
+      <div class="zoom">
+        <button class="btn" data-act="zoomOut" data-need disabled title="Zoom out">&minus;</button>
+        <span class="lvl" id="zoomLvl">100%</span>
+        <button class="btn" data-act="zoomIn" data-need disabled title="Zoom in">+</button>
+      </div>
+      <span class="spacer"></span>
+      <span id="formInfo" style="font-size:12px;color:var(--primary);font-weight:600;display:none"></span>
+      <span id="who" style="font-size:12px;color:var(--muted)"></span>
+      <button class="btn primary" data-act="download" data-need disabled>Download PDF</button>
+    </div>
+
+    <div class="body">
+      <div class="thumbs hidden" id="thumbs"></div>
+      <div class="stage" id="stage">
         <div class="empty-state" id="emptyState">
           <div class="big">
             <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
           </div>
           <h2>Drop a PDF to get started</h2>
-          <p>Add text, images, and reusable signatures, then download. Your file stays on your device.</p>
-          <button class="btn primary" id="openBtn2" style="margin:0 auto">Choose a PDF</button>
+          <p>Fill, sign, reorganize pages, and download — all in your browser. Your file never leaves your device.</p>
+          <button class="btn primary" data-act="open" style="margin:0 auto">Choose a PDF</button>
         </div>
       </div>
     </div>
   </div>
 
   <div class="text-ctl" id="textCtl">
-    <input type="number" id="fontSize" min="6" max="120" value="16" title="Font size" />
+    <input type="number" id="fontSize" min="6" max="160" value="16" title="Font size" />
     <input type="color" id="fontColor" value="#111111" title="Text color" />
   </div>
 
   <div class="modal-bg" id="sigModal">
     <div class="modal">
-      <h2>Draw your signature</h2>
-      <p>Sign with your mouse or finger. Save it to reuse on any document.</p>
-      <div class="pad-wrap">
-        <canvas id="pad"></canvas>
-        <div class="pad-hint" id="padHint">Sign here</div>
+      <h2>Signatures</h2>
+      <p>Pick a saved signature, or create a new one and reuse it on any document.</p>
+      <div class="saved-sigs" id="savedSigs"></div>
+
+      <div class="tabs">
+        <button id="tabDraw" class="active" data-tab="draw">Draw</button>
+        <button id="tabType" data-tab="type">Type</button>
       </div>
+
+      <div class="panel active" id="drawPanel">
+        <div class="pad-wrap"><canvas id="pad"></canvas><div class="pad-hint" id="padHint">Draw a new signature here</div></div>
+      </div>
+
+      <div class="panel" id="typePanel">
+        <div class="type-preview"><span id="typePreview"><span class="ph">Type your name above</span></span></div>
+        <div class="font-grid" id="fontGrid"></div>
+      </div>
+
       <div class="ink-row">
         Ink:
         <span class="swatch active" data-ink="#111827" style="background:#111827"></span>
@@ -168,21 +269,34 @@
         <span class="spacer"></span>
         <button class="btn" id="clearPad" style="height:30px">Clear</button>
       </div>
-      <div class="modal-row">
-        <input type="text" id="sigName" placeholder="Name (e.g. Full signature, Initials)" />
-      </div>
+      <div class="modal-row"><input type="text" id="sigName" placeholder="Type your signature / name" /></div>
       <div class="modal-actions">
-        <button class="btn" id="sigCancel">Cancel</button>
+        <button class="btn" id="sigCancel">Close</button>
         <button class="btn" id="sigPlace">Place once</button>
         <button class="btn primary" id="sigSave">Save &amp; place</button>
       </div>
     </div>
   </div>
 
+  <div class="modal-bg" id="aboutModal">
+    <div class="modal">
+      <h2>PDF Editor</h2>
+      <div class="about">
+        <p>A privacy-first PDF editor by <b>PilotBPM</b>. Everything runs in your browser — your file is never uploaded.</p>
+        <p><b>You can:</b> fill in interactive PDF forms; add text, images, and reusable signatures; reorder, rotate, duplicate, delete, and insert pages; extract a page to its own file; and download the edited PDF or a page as PNG.</p>
+        <p><b>Fillable forms</b> are detected automatically — type into the highlighted fields and they're baked into the downloaded PDF.</p>
+        <p><b>Saved signatures</b> sync to your PilotBPM account so they're available on any device.</p>
+      </div>
+      <div class="modal-actions"><button class="btn primary" id="aboutClose">Got it</button></div>
+    </div>
+  </div>
+
   <input type="file" id="fileInput" accept="application/pdf" />
   <input type="file" id="imgInput" accept="image/png,image/jpeg" />
+  <input type="file" id="insertInput" accept="application/pdf" />
   <div class="toast" id="toast"></div>
 
+  <script src="./vendor/applet-sdk.js"></script>
   <script src="./vendor/pdf-lib.min.js"></script>
   <script src="./vendor/pdfjs/pdf.min.js"></script>
   <script src="./app.js"></script>

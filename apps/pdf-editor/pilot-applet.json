@@ -1,7 +1,7 @@
 {
   "name": "PDF Editor",
-  "version": "1.0.0",
-  "description": "Fill, sign, and annotate PDFs right in your browser. Add text, images, and reusable signatures, then download the finished file. Files never leave your device.",
+  "version": "1.1.0",
+  "description": "Fill interactive PDF forms, sign, and annotate PDFs right in your browser. Add text, images, and reusable signatures, then download the finished file. Files never leave your device.",
   "icon": "FileSignature",
   "category": "Documents",
   "entry": "index.html",
