@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PDF Editor</title>
+  <style>
+    :root {
+      --bg: #ffffff; --panel: #f7f7f6; --panel-2: #ffffff; --border: #e7e5e4;
+      --fg: #1c1917; --muted: #78716c; --primary: #7c3aed; --primary-fg: #ffffff;
+      --primary-soft: #f3effe; --danger: #dc2626; --radius: 12px;
+      --shadow: 0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.06);
+      --font: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c0a09; --panel: #161311; --panel-2: #1c1917; --border: #292524;
+        --fg: #fafaf9; --muted: #a8a29e; --primary: #8b5cf6; --primary-fg: #1a1625;
+        --primary-soft: #211b33; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.5);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body { font-family: var(--font); background: var(--bg); color: var(--fg); -webkit-font-smoothing: antialiased; }
+    button { font-family: inherit; }
+    .app { display: flex; flex-direction: column; height: 100vh; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex; align-items: center; gap: 8px; padding: 10px 14px;
+      border-bottom: 1px solid var(--border); background: var(--panel-2);
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-right: 6px; }
+    .brand .dot { width: 22px; height: 22px; border-radius: 7px; background: var(--primary); display: grid; place-items: center; color: var(--primary-fg); font-size: 13px; }
+    .spacer { flex: 1; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
+      border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2);
+      color: var(--fg); font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background .15s, border-color .15s, transform .05s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--primary); }
+    .btn:active:not(:disabled) { transform: translateY(1px); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .btn svg { width: 16px; height: 16px; }
+
+    /* Body split */
+    .body { flex: 1; display: flex; min-height: 0; }
+    .sidebar {
+      width: 232px; border-right: 1px solid var(--border); background: var(--panel);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .sidebar h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0; padding: 14px 14px 8px; }
+    .sig-list { flex: 1; overflow: auto; padding: 0 10px 10px; display: flex; flex-direction: column; gap: 8px; }
+    .sig-card {
+      border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); padding: 8px;
+      cursor: pointer; transition: border-color .15s, box-shadow .15s; position: relative;
+    }
+    .sig-card:hover { border-color: var(--primary); box-shadow: var(--shadow); }
+    .sig-card img { width: 100%; height: 48px; object-fit: contain; }
+    .sig-card .name { font-size: 11px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; align-items: center; }
+    .sig-card .del { border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; line-height: 1; padding: 2px; }
+    .sig-card .del:hover { color: var(--danger); }
+    .sig-empty { font-size: 12px; color: var(--muted); padding: 6px 4px; line-height: 1.5; }
+
+    /* Canvas area */
+    .stage { flex: 1; overflow: auto; padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+    .empty-state { margin: auto; text-align: center; color: var(--muted); max-width: 360px; }
+    .empty-state .big { width: 64px; height: 64px; border-radius: 18px; background: var(--primary-soft); color: var(--primary); display: grid; place-items: center; margin: 0 auto 16px; }
+    .empty-state h2 { color: var(--fg); margin: 0 0 6px; font-size: 18px; }
+    .empty-state p { margin: 0 0 18px; font-size: 14px; line-height: 1.5; }
+    .dropzone.drag { outline: 2px dashed var(--primary); outline-offset: -10px; border-radius: 16px; }
+
+    .page { position: relative; background: #fff; box-shadow: var(--shadow); border-radius: 6px; overflow: hidden; }
+    .page canvas { display: block; }
+    .obj { position: absolute; cursor: move; touch-action: none; }
+    .obj.selected { outline: 1.5px solid var(--primary); }
+    .obj .handle { position: absolute; width: 12px; height: 12px; background: var(--primary); border: 2px solid #fff; border-radius: 3px; right: -7px; bottom: -7px; cursor: nwse-resize; }
+    .obj .remove { position: absolute; top: -10px; right: -10px; width: 20px; height: 20px; border-radius: 50%; background: var(--danger); color: #fff; border: 2px solid #fff; cursor: pointer; font-size: 12px; line-height: 1; display: none; align-items: center; justify-content: center; padding: 0; }
+    .obj.selected .remove, .obj.selected .handle { display: flex; }
+    .obj.text { color: #111; padding: 2px 4px; min-width: 24px; white-space: pre; }
+    .obj.text[contenteditable="true"] { cursor: text; outline: 1.5px solid var(--primary); background: rgba(124,58,237,.06); }
+    .obj.image img, .obj.sig img { width: 100%; height: 100%; display: block; pointer-events: none; }
+
+    /* Floating text controls */
+    .text-ctl {
+      position: fixed; z-index: 40; display: none; gap: 6px; align-items: center;
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px; box-shadow: var(--shadow);
+    }
+    .text-ctl input[type=number] { width: 56px; height: 30px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--fg); padding: 0 6px; }
+    .text-ctl input[type=color] { width: 30px; height: 30px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); padding: 2px; }
+
+    /* Modal */
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px; }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); width: 100%; max-width: 460px; padding: 18px; }
+    .modal h2 { margin: 0 0 4px; font-size: 16px; }
+    .modal p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+    .pad-wrap { border: 1px solid var(--border); border-radius: 12px; background: #fff; position: relative; }
+    .pad-wrap canvas { display: block; width: 100%; height: 180px; border-radius: 12px; touch-action: none; cursor: crosshair; }
+    .pad-hint { position: absolute; inset: 0; display: grid; place-items: center; color: #cbd5e1; font-size: 14px; pointer-events: none; }
+    .modal-row { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+    .modal-row input[type=text] { flex: 1; height: 38px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--fg); padding: 0 12px; font-size: 14px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .ink-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; }
+    .swatch.active { border-color: var(--primary); }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 13px; box-shadow: var(--shadow); opacity: 0; transition: opacity .2s; z-index: 80; }
+    .toast.show { opacity: 1; }
+    input[type=file] { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="toolbar">
+      <div class="brand"><span class="dot">P</span> PDF Editor</div>
+      <button class="btn" id="openBtn">Open PDF</button>
+      <span style="width:1px;height:24px;background:var(--border)"></span>
+      <button class="btn" id="textBtn" disabled>+ Text</button>
+      <button class="btn" id="sigBtn" disabled>Signature</button>
+      <button class="btn" id="imgBtn" disabled>Image</button>
+      <span class="spacer"></span>
+      <span id="who" style="font-size:12px;color:var(--muted)"></span>
+      <button class="btn primary" id="saveBtn" disabled>Download PDF</button>
+    </div>
+    <div class="body">
+      <div class="sidebar">
+        <h3>Saved signatures</h3>
+        <div class="sig-list" id="sigList"></div>
+        <div style="padding:10px;border-top:1px solid var(--border)">
+          <button class="btn" style="width:100%;justify-content:center" id="newSigBtn">+ New signature</button>
+        </div>
+      </div>
+      <div class="stage dropzone" id="stage">
+        <div class="empty-state" id="emptyState">
+          <div class="big">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg>
+          </div>
+          <h2>Drop a PDF to get started</h2>
+          <p>Add text, images, and reusable signatures, then download. Your file stays on your device.</p>
+          <button class="btn primary" id="openBtn2" style="margin:0 auto">Choose a PDF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="text-ctl" id="textCtl">
+    <input type="number" id="fontSize" min="6" max="120" value="16" title="Font size" />
+    <input type="color" id="fontColor" value="#111111" title="Text color" />
+  </div>
+
+  <div class="modal-bg" id="sigModal">
+    <div class="modal">
+      <h2>Draw your signature</h2>
+      <p>Sign with your mouse or finger. Save it to reuse on any document.</p>
+      <div class="pad-wrap">
+        <canvas id="pad"></canvas>
+        <div class="pad-hint" id="padHint">Sign here</div>
+      </div>
+      <div class="ink-row">
+        Ink:
+        <span class="swatch active" data-ink="#111827" style="background:#111827"></span>
+        <span class="swatch" data-ink="#1d4ed8" style="background:#1d4ed8"></span>
+        <span class="swatch" data-ink="#7c3aed" style="background:#7c3aed"></span>
+        <span class="spacer"></span>
+        <button class="btn" id="clearPad" style="height:30px">Clear</button>
+      </div>
+      <div class="modal-row">
+        <input type="text" id="sigName" placeholder="Name (e.g. Full signature, Initials)" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="sigCancel">Cancel</button>
+        <button class="btn" id="sigPlace">Place once</button>
+        <button class="btn primary" id="sigSave">Save &amp; place</button>
+      </div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="application/pdf" />
+  <input type="file" id="imgInput" accept="image/png,image/jpeg" />
+  <div class="toast" id="toast"></div>
+
+  <script src="./vendor/pdf-lib.min.js"></script>
+  <script src="./vendor/pdfjs/pdf.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
